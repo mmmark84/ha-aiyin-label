@@ -44,6 +44,66 @@ data:
 | `config_entry_id` / `address` | – | Only needed with multiple printers |
 | `chunk_delay_ms` | 15 | Delay between BLE writes; raise if prints get cut off |
 
+## Printing by voice or chat (Assist)
+
+Both options need the printer to be switched on. A failed print is reported back in the conversation.
+
+### Without AI: a fixed phrase
+
+Works with Home Assistant's built-in Assist. Create an automation (*Settings → Automations → Create → Edit in YAML*):
+
+```yaml
+alias: Print label by voice
+triggers:
+  - trigger: conversation
+    command:
+      - "print [a] label [with] {text}"
+      - "label {text}"
+actions:
+  - action: aiyin_label.print
+    data:
+      text: "{{ trigger.slots.text }}"
+  - set_conversation_response: "Printing label {{ trigger.slots.text }}"
+```
+
+"Print label M4 screws" prints exactly "M4 screws": one line, no rephrasing.
+
+### With an AI agent: a description
+
+For requests like "make a label for the box with the Christmas lights". This needs an LLM conversation agent
+(Anthropic, OpenAI, Google, Ollama, …) selected in your voice assistant, with control of Home Assistant enabled.
+The agent cannot call the print action directly, but it can run scripts that are exposed to it.
+Create a script (*Settings → Automations → Scripts → Create → Edit in YAML*):
+
+```yaml
+alias: Print label
+description: >-
+  Prints a small sticker label of about 28 x 12 mm. Keep the text short:
+  1 to 3 lines of at most about 12 characters each. Text is scaled to fit.
+fields:
+  text:
+    description: Label text. Use a line break between lines.
+    required: true
+    selector:
+      text:
+        multiline: true
+  copies:
+    description: Number of labels
+    default: 1
+    selector:
+      number:
+        min: 1
+        max: 10
+sequence:
+  - action: aiyin_label.print
+    data:
+      text: "{{ text }}"
+      copies: "{{ copies | default(1) }}"
+```
+
+Then expose the script under *Settings → Voice assistants → Expose*. The script description is what tells the
+agent how much fits on a label.
+
 ## Printer settings, battery and status
 
 - **Start margin** (default 1.8 mm) is a setting per printer: *Settings → Devices & services → AiYin BLE label printer → Configure*. The printer cannot print on the first bit of each label; designs are fitted into the rest. The panel shows the resulting printable area in pixels (226 × 96 for a 30 mm label), which is the image size that prints pixel for pixel. [docs/calibration_240x96.png](docs/calibration_240x96.png) is a millimetre ruler to measure it: print it with the margin set to 0. [docs/ruler_226x96.png](docs/ruler_226x96.png) is the same ruler at the default printable size, to check the result against a real ruler.
