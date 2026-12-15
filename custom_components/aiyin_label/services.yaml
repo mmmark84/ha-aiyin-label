@@ -1,0 +1,66 @@
+print:
+  name: Print label
+  description: Print tekst of een afbeelding op een AiYin-labelprinter.
+  fields:
+    text:
+      name: Tekst
+      description: Tekst om te printen. Meerdere regels toegestaan; wordt automatisch passend geschaald.
+      example: "Garage\nSchroeven M4"
+      selector:
+        text:
+          multiline: true
+    image_base64:
+      name: Afbeelding (base64)
+      description: PNG/JPG als base64-string. Wordt passend geschaald en gedithered.
+      selector:
+        text:
+    image_path:
+      name: Afbeeldingspad
+      description: Pad naar een afbeelding binnen allowlist_external_dirs.
+      selector:
+        text:
+    copies:
+      name: Aantal
+      default: 1
+      selector:
+        number: { min: 1, max: 50, mode: box }
+    density:
+      name: Dichtheid
+      description: 0 licht, 1 normaal, 2 donker
+      default: 1
+      selector:
+        number: { min: 0, max: 2, mode: slider }
+    length_mm:
+      name: Labellengte (mm)
+      default: 30
+      selector:
+        number: { min: 5, max: 200, unit_of_measurement: mm, mode: box }
+    rotate:
+      name: Rotatie
+      description: 90/270 = liggend ontwerp (lengte x 12 mm), 0/180 = staand.
+      default: 90
+      selector:
+        select:
+          options: ["0", "90", "180", "270"]
+    font_size:
+      name: Lettergrootte
+      description: Leeg = automatisch passend.
+      selector:
+        number: { min: 6, max: 200, mode: box }
+    config_entry_id:
+      name: Printer
+      description: Alleen nodig bij meerdere printers.
+      selector:
+        config_entry:
+          integration: aiyin_label
+    address:
+      name: Printer MAC
+      description: Alternatief voor config_entry_id.
+      selector:
+        text:
+    chunk_delay_ms:
+      name: Chunk-vertraging (ms)
+      description: Pauze tussen BLE-writes; verhogen als prints afbreken.
+      default: 15
+      selector:
+        number: { min: 0, max: 500, mode: box }

@@ -1,0 +1,25 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Label printer toevoegen",
+        "description": "Kies een printer in de buurt van een actieve Bluetooth-proxy, of voer een MAC-adres in.",
+        "data": { "address": "Apparaat" }
+      },
+      "manual": {
+        "title": "MAC-adres invoeren",
+        "data": { "address": "MAC-adres (AA:BB:CC:DD:EE:FF)", "name": "Naam (optioneel)" }
+      },
+      "bluetooth_confirm": {
+        "description": "{name} toevoegen?"
+      }
+    },
+    "error": {
+      "invalid_mac": "Ongeldig MAC-adres"
+    },
+    "abort": {
+      "already_configured": "Deze printer is al toegevoegd"
+    }
+  }
+}

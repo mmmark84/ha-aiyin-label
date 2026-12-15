@@ -1,0 +1,15 @@
+{
+  "domain": "aiyin_label",
+  "name": "AiYin BLE label printer",
+  "bluetooth": [
+    { "local_name": "FICHERO*", "connectable": true }
+  ],
+  "codeowners": ["@mmmark84"],
+  "config_flow": true,
+  "dependencies": ["bluetooth_adapters", "http", "frontend", "panel_custom"],
+  "documentation": "https://github.com/mmmark84/ha-aiyin-label",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/mmmark84/ha-aiyin-label/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

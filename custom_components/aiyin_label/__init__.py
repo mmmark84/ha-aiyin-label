@@ -1,0 +1,127 @@
+"""AiYin-based BLE label printers (e.g. D11s) via Home Assistant Bluetooth proxies."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import voluptuous as vol
+from homeassistant.components import frontend, panel_custom
+from homeassistant.components.http import StaticPathConfig
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_ADDRESS
+from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+import homeassistant.helpers.config_validation as cv
+
+from .const import DOMAIN, DOTS_PER_MM, PANEL_URL_PATH, STATIC_URL, VERSION
+from .printer import AiyinPrinter
+from .render import render
+
+SERVICE_PRINT = "print"
+DATA_PRINTERS = "printers"
+DATA_STATIC = "static_registered"
+
+PRINT_SCHEMA = vol.Schema(
+    {
+        vol.Optional("config_entry_id"): cv.string,
+        vol.Optional("address"): cv.string,
+        vol.Exclusive("text", "content"): cv.string,
+        vol.Exclusive("image_path", "content"): cv.string,
+        vol.Exclusive("image_base64", "content"): cv.string,
+        vol.Optional("copies", default=1): vol.All(vol.Coerce(int), vol.Range(1, 50)),
+        vol.Optional("density", default=1): vol.All(vol.Coerce(int), vol.Range(0, 2)),
+        vol.Optional("length_mm", default=30): vol.All(vol.Coerce(float), vol.Range(5, 200)),
+        vol.Optional("rotate", default=90): vol.All(vol.Coerce(int), vol.In([0, 90, 180, 270])),
+        vol.Optional("font_size"): vol.All(vol.Coerce(int), vol.Range(6, 200)),
+        vol.Optional("chunk_delay_ms", default=15): vol.All(vol.Coerce(int), vol.Range(0, 500)),
+    }
+)
+
+
+def _pick_printer(hass: HomeAssistant, data: dict) -> AiyinPrinter:
+    printers: dict[str, AiyinPrinter] = hass.data[DOMAIN][DATA_PRINTERS]
+    if "config_entry_id" in data:
+        printer = printers.get(data["config_entry_id"])
+    elif "address" in data:
+        addr = data["address"].upper()
+        printer = next((p for p in printers.values() if p.address == addr), None)
+    elif len(printers) == 1:
+        printer = next(iter(printers.values()))
+    else:
+        raise ServiceValidationError("Meerdere printers; geef config_entry_id of address op")
+    if printer is None:
+        raise ServiceValidationError("Onbekende printer")
+    return printer
+
+
+async def _handle_print(call: ServiceCall) -> None:
+    hass = call.hass
+    data = call.data
+    if not any(k in data for k in ("text", "image_path", "image_base64")):
+        raise ServiceValidationError("Geef text, image_path of image_base64 op")
+    printer = _pick_printer(hass, data)
+
+    path = data.get("image_path")
+    if path and not hass.config.is_allowed_path(path):
+        raise ServiceValidationError(f"{path} staat niet in allowlist_external_dirs")
+
+    try:
+        raster, rows = await hass.async_add_executor_job(
+            lambda: render(
+                text=data.get("text"),
+                image_path=path,
+                image_b64=data.get("image_base64"),
+                length_px=round(data["length_mm"] * DOTS_PER_MM),
+                rotate=data["rotate"],
+                font_size=data.get("font_size"),
+            )
+        )
+    except (OSError, ValueError) as err:
+        raise HomeAssistantError(f"Kon label niet renderen: {err}") from err
+
+    await printer.print_raster(
+        raster,
+        rows,
+        copies=data["copies"],
+        density=data["density"],
+        chunk_delay=data["chunk_delay_ms"] / 1000,
+    )
+
+
+async def _async_register_panel(hass: HomeAssistant) -> None:
+    domain_data = hass.data[DOMAIN]
+    if not domain_data.get(DATA_STATIC):
+        await hass.http.async_register_static_paths(
+            [StaticPathConfig(STATIC_URL, str(Path(__file__).parent / "frontend"), False)]
+        )
+        domain_data[DATA_STATIC] = True
+    if PANEL_URL_PATH not in hass.data.get(frontend.DATA_PANELS, {}):
+        await panel_custom.async_register_panel(
+            hass,
+            webcomponent_name="aiyin-label-panel",
+            frontend_url_path=PANEL_URL_PATH,
+            module_url=f"{STATIC_URL}/aiyin-label-panel.js?v={VERSION}",
+            sidebar_title="Labelprinter",
+            sidebar_icon="mdi:label-outline",
+            require_admin=False,
+            config={},
+        )
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    domain_data = hass.data.setdefault(DOMAIN, {DATA_PRINTERS: {}})
+    domain_data[DATA_PRINTERS][entry.entry_id] = AiyinPrinter(hass, entry.data[CONF_ADDRESS].upper())
+
+    if not hass.services.has_service(DOMAIN, SERVICE_PRINT):
+        hass.services.async_register(DOMAIN, SERVICE_PRINT, _handle_print, schema=PRINT_SCHEMA)
+    await _async_register_panel(hass)
+    return True
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    printers = hass.data[DOMAIN][DATA_PRINTERS]
+    printers.pop(entry.entry_id, None)
+    if not printers:
+        hass.services.async_remove(DOMAIN, SERVICE_PRINT)
+        frontend.async_remove_panel(hass, PANEL_URL_PATH)
+    return True
