@@ -76,6 +76,19 @@ custom_components/aiyin_label/
   Bluetooth settings probably holds the connection, so the printer stops advertising. Mark removed that bond.
   Not proven as the cause; an idle sleep in the firmware is the other candidate.
 
+## Print position (researched 2026-12-15)
+
+- The printer leaves the leading edge of each label blank and a full 240-row raster runs off the trailing
+  end. Not fixable by protocol as far as known: the reference project sends the same 240 rows with no offset,
+  documents no offset/margin/back-feed command (`1F 11 11 nn` reverse feed gets no response on the D11s), and
+  its issue #3 reports the same symptom (leading white estimated at ~1 mm there) with the workaround of
+  designing at 224 px. Hence `start_margin_mm`. `docs/calibration_240x96.png` is a mm ruler to measure it
+  (print with margin 0, Threshold).
+- `10 FF 03` forces a gap-sensor calibration (issue #12; power-cycle afterwards, leaves the paper in an odd
+  position for a label or two). It is for broken gap detection, not for print offset. Paper type `10 FF 84 02`
+  (continuous) is what breaks gap detection; do not send it casually.
+- 1 px vertical lines print lighter than horizontal ones (head heat ramp, issue #11); use 2 px.
+
 ## Known gaps / TODO
 
 1. Verify the BLE flow through the ESPHome proxy: MTU/chunk size (`client.mtu_size - 3`, capped 20–200),
