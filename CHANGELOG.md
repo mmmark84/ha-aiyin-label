@@ -2,6 +2,14 @@
 
 Each `## vX.Y.Z` section below is published as the release notes for that version.
 
+## v0.2.0
+
+- Start margin is now a setting per printer (Settings → Devices & services → AiYin BLE label printer → Configure), default 1.8 mm. It is no longer a field in the panel; the panel and the print action use the printer's setting.
+- The Image tab states the exact image size in pixels that prints one to one for the selected printer, label length and orientation.
+- New entities per printer: battery level, labels empty, cover open, charging, and a "Refresh status" button. They update on every print and when you press the button.
+- Printing is refused with a clear message when the cover is open or the labels have run out.
+- Integration icon added.
+
 ## v0.1.6
 
 - The panel now shows the printable area in pixels below the preview, and warns when an image has a different size and will be rescaled (which blurs fine detail).

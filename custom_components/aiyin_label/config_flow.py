@@ -10,17 +10,21 @@ from homeassistant.components.bluetooth import (
     BluetoothServiceInfoBleak,
     async_discovered_service_info,
 )
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.const import CONF_ADDRESS, CONF_NAME
 
+from homeassistant.core import callback
 from homeassistant.helpers.selector import (
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
 )
 
-from .const import DOMAIN
+from .const import CONF_START_MARGIN, DEFAULT_START_MARGIN_MM, DOMAIN
 
 MANUAL = "manual"
 
@@ -38,6 +42,11 @@ class AiyinLabelConfigFlow(ConfigFlow, domain=DOMAIN):
 
     def __init__(self) -> None:
         self._discovery: BluetoothServiceInfoBleak | None = None
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
+        return AiyinLabelOptionsFlow()
 
     async def _create(self, address: str, name: str | None) -> ConfigFlowResult:
         address = address.upper()
@@ -140,4 +149,31 @@ class AiyinLabelConfigFlow(ConfigFlow, domain=DOMAIN):
                 {vol.Required(CONF_ADDRESS): str, vol.Optional(CONF_NAME): str}
             ),
             errors=errors,
+        )
+
+
+class AiyinLabelOptionsFlow(OptionsFlow):
+    """Per-printer settings."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+        current = self.config_entry.options.get(CONF_START_MARGIN, DEFAULT_START_MARGIN_MM)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_START_MARGIN, default=current): NumberSelector(
+                        NumberSelectorConfig(
+                            min=0,
+                            max=10,
+                            step=0.1,
+                            unit_of_measurement="mm",
+                            mode=NumberSelectorMode.BOX,
+                        )
+                    )
+                }
+            ),
         )

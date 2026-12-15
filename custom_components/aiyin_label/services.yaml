@@ -37,8 +37,7 @@ print:
         number: { min: 5, max: 200, unit_of_measurement: mm, mode: box }
     start_margin_mm:
       name: Start margin (mm)
-      description: Strip at the start of the label that the printer cannot reach. The design is fitted into the remaining length.
-      default: 2
+      description: Strip at the start of the label that the printer cannot reach. Leave empty to use the printer's own setting.
       selector:
         number: { min: 0, max: 10, step: 0.5, unit_of_measurement: mm, mode: box }
     rotate:

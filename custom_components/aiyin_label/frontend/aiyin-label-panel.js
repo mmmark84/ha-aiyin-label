@@ -42,7 +42,7 @@ const STYLE = `
   .hidden { display:none; }
 `;
 
-const MARGIN_KEY = "aiyin_label.start_margin_mm";
+const DEFAULT_MARGIN_MM = 1.8;
 
 class AiyinLabelPanel extends HTMLElement {
   constructor() {
@@ -65,7 +65,11 @@ class AiyinLabelPanel extends HTMLElement {
   set narrow(v) { this._narrow = v; if (this._menuBtn) this._menuBtn.classList.toggle("hidden", !v); }
   set panel(_) {}
 
-  connectedCallback() { window.addEventListener("paste", this._onPaste); }
+  connectedCallback() {
+    window.addEventListener("paste", this._onPaste);
+    // Pick up changed printer settings when the panel is opened again.
+    if (this._hass && this._built) this._loadEntries();
+  }
   disconnectedCallback() { window.removeEventListener("paste", this._onPaste); }
 
   _build() {
@@ -94,6 +98,7 @@ class AiyinLabelPanel extends HTMLElement {
           </div>
 
           <div id="imagePane" class="hidden">
+            <div id="exact" style="font-size:14px; margin-bottom:10px"></div>
             <div class="drop" id="drop">Drag an image here, click to choose,<br>or paste with Ctrl+V (e.g. from Paint)</div>
             <input id="file" type="file" accept="image/*" class="hidden">
             <div class="grid" style="margin-top:12px">
@@ -109,7 +114,6 @@ class AiyinLabelPanel extends HTMLElement {
           <div class="grid">
             <div><label>Printer</label><select id="printer"></select></div>
             <div><label>Label length (mm)</label><input id="len" type="number" min="5" max="200" value="30"></div>
-            <div><label>Start margin (mm)</label><input id="margin" type="number" min="0" max="10" step="0.5" value="2" title="Strip at the start of the label that the printer cannot reach. Shown grey in the preview."></div>
             <div><label>Orientation</label>
               <select id="orient"><option value="land">Landscape</option><option value="port">Portrait</option></select></div>
             <div class="row" style="padding-top:20px"><input id="flip" type="checkbox"><label style="margin:0">Rotate 180°</label></div>
@@ -134,7 +138,7 @@ class AiyinLabelPanel extends HTMLElement {
 
     r.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => this._setMode(b.dataset.mode)));
 
-    ["text", "fsize", "align", "bold", "conv", "thr", "inv", "len", "margin", "orient", "flip"].forEach((id) => {
+    ["text", "fsize", "align", "bold", "conv", "thr", "inv", "len", "orient", "flip", "printer"].forEach((id) => {
       $(id).addEventListener("input", () => this._render());
       $(id).addEventListener("change", () => this._render());
     });
@@ -150,26 +154,24 @@ class AiyinLabelPanel extends HTMLElement {
       if (f) this._loadFile(f);
     });
 
-    const saved = localStorage.getItem(MARGIN_KEY);
-    if (saved !== null && !Number.isNaN(Number(saved))) $("margin").value = saved;
-    $("margin").addEventListener("change", () => localStorage.setItem(MARGIN_KEY, $("margin").value));
-
     $("print").addEventListener("click", () => this._print());
     this._render();
   }
 
   async _loadEntries() {
     try {
-      const entries = await this._hass.callWS({ type: "config_entries/get", domain: "aiyin_label" });
-      this._entries = entries.filter((e) => e.state === "loaded");
+      this._entries = await this._hass.callWS({ type: "aiyin_label/printers" });
     } catch (e) {
       this._entries = [];
     }
     const sel = this._$("printer");
+    const previous = sel.value;
     sel.innerHTML = this._entries.length
       ? this._entries.map((e) => `<option value="${e.entry_id}">${e.title.replace(/</g, "&lt;")}</option>`).join("")
       : `<option value="">No printer configured</option>`;
+    if (this._entries.some((e) => e.entry_id === previous)) sel.value = previous;
     this._$("print").disabled = !this._entries.length;
+    this._render();
   }
 
   _setMode(mode) {
@@ -207,9 +209,11 @@ class AiyinLabelPanel extends HTMLElement {
     return this._$("orient").value === "land" ? [lenPx, HEAD_PX] : [HEAD_PX, lenPx];
   }
 
+  // Start margin of the selected printer (set per printer in the integration's settings).
   _margin() {
-    const v = Number(this._$("margin").value);
-    return Number.isNaN(v) ? 0 : Math.max(0, Math.min(10, v));
+    const entry = this._entries.find((e) => e.entry_id === this._$("printer").value);
+    const v = entry ? Number(entry.start_margin_mm) : DEFAULT_MARGIN_MM;
+    return Number.isNaN(v) ? DEFAULT_MARGIN_MM : Math.max(0, Math.min(10, v));
   }
 
   _render() {
@@ -261,13 +265,19 @@ class AiyinLabelPanel extends HTMLElement {
     pctx.fillStyle = "#c8c8c8"; pctx.fillRect(0, 0, pw, ph);
     pctx.drawImage(out, dx, dy);
 
-    let hint = `Printable area: ${w} × ${h} px`;
-    if (this._mode === "image" && this._img) {
-      hint += this._img.width === w && this._img.height === h
-        ? " — image matches, printed pixel for pixel"
-        : ` — image is ${this._img.width} × ${this._img.height} px and gets rescaled; make it ${w} × ${h} for a sharp print`;
+    // Tell the user the exact image size that prints 1:1 with the current printer, length and orientation.
+    this._$("size").textContent =
+      `Printable area: ${w} × ${h} px (label ${this._$("len").value || 30} mm minus ${this._margin()} mm start margin, shown grey)`;
+    const exact = this._$("exact");
+    const size = `<b>${w} × ${h} px</b>`;
+    if (!this._img) {
+      exact.innerHTML = `For a pixel-for-pixel print, use an image of exactly ${size}. Other sizes are scaled to fit.`;
+    } else if (this._img.width === w && this._img.height === h) {
+      exact.innerHTML = `Image is ${size}: it matches the printable area and prints pixel for pixel.`;
+    } else {
+      exact.innerHTML = `Image is ${this._img.width} × ${this._img.height} px and is being rescaled, which blurs fine detail. ` +
+        `For a pixel-for-pixel print, use exactly ${size}.`;
     }
-    this._$("size").textContent = hint;
   }
 
   _drawText(ctx, w, h) {

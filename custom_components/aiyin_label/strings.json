@@ -33,5 +33,41 @@
         "manual": "Enter MAC address manually"
       }
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Printer settings",
+        "data": {
+          "start_margin_mm": "Start margin"
+        },
+        "data_description": {
+          "start_margin_mm": "Strip at the start of each label that the printer cannot print on. Designs are fitted into the remaining length. Increase it if the end of a print falls off the label; decrease it if there is unused space."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "battery": {
+        "name": "Battery"
+      }
+    },
+    "binary_sensor": {
+      "paper_out": {
+        "name": "Labels empty"
+      },
+      "cover_open": {
+        "name": "Cover"
+      },
+      "charging": {
+        "name": "Charging"
+      }
+    },
+    "button": {
+      "refresh_status": {
+        "name": "Refresh status"
+      }
+    }
   }
 }

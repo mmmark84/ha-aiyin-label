@@ -5,21 +5,23 @@ from __future__ import annotations
 from pathlib import Path
 
 import voluptuous as vol
-from homeassistant.components import frontend, panel_custom
+from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_ADDRESS
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.const import Platform
+from homeassistant.core import HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 import homeassistant.helpers.config_validation as cv
 
-from .const import DOMAIN, DOTS_PER_MM, PANEL_URL_PATH, STATIC_URL, VERSION
+from .const import DATA_PRINTERS, DOMAIN, DOTS_PER_MM, PANEL_URL_PATH, STATIC_URL, VERSION
 from .printer import AiyinPrinter
 from .render import render
 
 SERVICE_PRINT = "print"
-DATA_PRINTERS = "printers"
 DATA_STATIC = "static_registered"
+DATA_WS = "ws_registered"
+
+PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON]
 
 PRINT_SCHEMA = vol.Schema(
     {
@@ -31,7 +33,7 @@ PRINT_SCHEMA = vol.Schema(
         vol.Optional("copies", default=1): vol.All(vol.Coerce(int), vol.Range(1, 50)),
         vol.Optional("density", default=1): vol.All(vol.Coerce(int), vol.Range(0, 2)),
         vol.Optional("length_mm", default=30): vol.All(vol.Coerce(float), vol.Range(5, 200)),
-        vol.Optional("start_margin_mm", default=2): vol.All(vol.Coerce(float), vol.Range(0, 10)),
+        vol.Optional("start_margin_mm"): vol.All(vol.Coerce(float), vol.Range(0, 10)),
         vol.Optional("rotate", default=90): vol.All(vol.Coerce(int), vol.In([0, 90, 180, 270])),
         vol.Optional("font_size"): vol.All(vol.Coerce(int), vol.Range(6, 200)),
         vol.Optional("chunk_delay_ms", default=15): vol.All(vol.Coerce(int), vol.Range(0, 500)),
@@ -66,16 +68,17 @@ async def _handle_print(call: ServiceCall) -> None:
     if path and not hass.config.is_allowed_path(path):
         raise ServiceValidationError(f"{path} is not in allowlist_external_dirs")
 
+    # Per call, else the printer's own setting. int(x + 0.5) rounds like the panel's Math.round.
+    margin = data.get("start_margin_mm", printer.start_margin_mm)
+    length_px = max(DOTS_PER_MM, int((data["length_mm"] - margin) * DOTS_PER_MM + 0.5))
+
     try:
         raster, rows = await hass.async_add_executor_job(
             lambda: render(
                 text=data.get("text"),
                 image_path=path,
                 image_b64=data.get("image_base64"),
-                length_px=max(
-                    DOTS_PER_MM,
-                    round((data["length_mm"] - data["start_margin_mm"]) * DOTS_PER_MM),
-                ),
+                length_px=length_px,
                 rotate=data["rotate"],
                 font_size=data.get("font_size"),
             )
@@ -112,17 +115,43 @@ async def _async_register_panel(hass: HomeAssistant) -> None:
         )
 
 
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/printers"})
+@callback
+def _ws_printers(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict
+) -> None:
+    """Printers and their settings, for the panel."""
+    printers: dict[str, AiyinPrinter] = hass.data.get(DOMAIN, {}).get(DATA_PRINTERS, {})
+    connection.send_result(
+        msg["id"],
+        [
+            {
+                "entry_id": entry_id,
+                "title": printer.entry.title,
+                "start_margin_mm": printer.start_margin_mm,
+            }
+            for entry_id, printer in printers.items()
+        ],
+    )
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     domain_data = hass.data.setdefault(DOMAIN, {DATA_PRINTERS: {}})
-    domain_data[DATA_PRINTERS][entry.entry_id] = AiyinPrinter(hass, entry.data[CONF_ADDRESS].upper())
+    domain_data[DATA_PRINTERS][entry.entry_id] = AiyinPrinter(hass, entry)
 
     if not hass.services.has_service(DOMAIN, SERVICE_PRINT):
         hass.services.async_register(DOMAIN, SERVICE_PRINT, _handle_print, schema=PRINT_SCHEMA)
+    if not domain_data.get(DATA_WS):
+        websocket_api.async_register_command(hass, _ws_printers)
+        domain_data[DATA_WS] = True
     await _async_register_panel(hass)
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
     printers = hass.data[DOMAIN][DATA_PRINTERS]
     printers.pop(entry.entry_id, None)
     if not printers:

@@ -33,5 +33,41 @@
         "manual": "MAC-adres handmatig invoeren"
       }
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Printerinstellingen",
+        "data": {
+          "start_margin_mm": "Startmarge"
+        },
+        "data_description": {
+          "start_margin_mm": "Strook aan het begin van elk label waar de printer niet kan printen. Ontwerpen worden in de resterende lengte gepast. Verhoog de waarde als het einde van een print van het label valt; verlaag hem als er ruimte onbenut blijft."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "battery": {
+        "name": "Batterij"
+      }
+    },
+    "binary_sensor": {
+      "paper_out": {
+        "name": "Labels op"
+      },
+      "cover_open": {
+        "name": "Klep"
+      },
+      "charging": {
+        "name": "Opladen"
+      }
+    },
+    "button": {
+      "refresh_status": {
+        "name": "Status verversen"
+      }
+    }
   }
 }

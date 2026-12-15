@@ -36,13 +36,19 @@ data:
 |---|---|---|
 | `text` / `image_base64` / `image_path` | – | Content (one of them) |
 | `length_mm` | 30 | Label length |
-| `start_margin_mm` | 2 | Strip at the start of the label the printer cannot reach; the design is fitted into the rest |
+| `start_margin_mm` | printer setting | Strip at the start of the label the printer cannot reach; the design is fitted into the rest |
 | `rotate` | 90 | 90/270 = landscape design (length × 12 mm), 0/180 = portrait |
 | `density` | 1 | 0 light, 1 normal, 2 dark |
 | `copies` | 1 | |
 | `font_size` | auto | Text only |
 | `config_entry_id` / `address` | – | Only needed with multiple printers |
 | `chunk_delay_ms` | 15 | Delay between BLE writes; raise if prints get cut off |
+
+## Printer settings, battery and status
+
+- **Start margin** (default 1.8 mm) is a setting per printer: *Settings → Devices & services → AiYin BLE label printer → Configure*. The printer cannot print on the first bit of each label; designs are fitted into the rest. The panel shows the resulting printable area in pixels (226 × 96 for a 30 mm label), which is the image size that prints pixel for pixel. [docs/calibration_240x96.png](docs/calibration_240x96.png) is a millimetre ruler to measure it: print it with the margin set to 0.
+- Each printer has a **battery** sensor and **labels empty**, **cover** and **charging** sensors. The integration only connects while printing, so these are updated on every print and when you press the **Refresh status** button; they do not update by themselves.
+- A print is refused with a clear message when the cover is open or the labels have run out.
 
 ## Debugging
 

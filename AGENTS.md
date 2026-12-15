@@ -43,11 +43,13 @@ prefer a real fix over workarounds. Pushing to `main` is fine.
 
 ```
 custom_components/aiyin_label/
-  manifest.json      bluetooth matcher local_name FICHERO*, deps http/frontend/panel_custom
-  __init__.py        aiyin_label.print action, registers static path + sidebar panel
-  config_flow.py     bluetooth discovery | pick nearby connectable device | manual MAC (+name)
-  printer.py         bleak-retry-connector via HA bluetooth (proxies), chunked writes, ack wait
+  manifest.json      bluetooth matcher local_name FICHERO*, deps http/frontend/panel_custom/websocket_api
+  __init__.py        aiyin_label.print action, static path + sidebar panel, WS `aiyin_label/printers`
+  config_flow.py     bluetooth discovery | pick nearby device or type MAC; options flow (start margin)
+  printer.py         connection per job via HA bluetooth (proxies), status/battery read, chunked writes, ack wait
+  entity.py sensor.py binary_sensor.py button.py   battery, labels empty, cover, charging, refresh button
   render.py          PIL: text/image → 96 px 1-bit raster (contain, dither, rotate)
+  brand/             icon.png (256) + icon@2x.png (512), supplied by Mark; source/licence not recorded
   frontend/aiyin-label-panel.js   vanilla web component, sidebar "Label printer"
 ```
 
@@ -88,6 +90,16 @@ custom_components/aiyin_label/
   position for a label or two). It is for broken gap detection, not for print offset. Paper type `10 FF 84 02`
   (continuous) is what breaks gap detection; do not send it casually.
 - 1 px vertical lines print lighter than horizontal ones (head heat ramp, issue #11); use 2 px.
+
+## v0.2.0 (2026-12-15), NOT yet run in HA when written
+
+- Start margin is a per-printer option (`CONF_START_MARGIN`, default 1.8 mm, Mark's choice after the ruler
+  print). The panel gets it from the WS command and sends it with each print; the action falls back to it.
+- Status/battery are read at the start and end of every print and by the refresh button. Parsing is from the
+  protocol doc only: status = exactly 1 byte bitmask, battery = exactly 2 bytes `[status, percent]`; other
+  shapes are ignored. Verify against the "Status reply"/"Battery reply" debug lines. A wrong parse could
+  refuse prints (cover open / labels empty / overheated checks in `print_raster`).
+- The `brand/` folder relies on HA serving local brand images for custom integrations (2026.3+); not verified.
 
 ## Known gaps / TODO
 
