@@ -8,7 +8,7 @@ Print labels on a cheap BLE thermal label printer from Home Assistant without a 
 text or an image (paste from Paint, upload, or sent by an AI agent) → print.
 The printer is switched on/off by its own button; it must "just work" when on.
 
-Owner: Mark (`mmmark84`), embedded developer. Communicate in **Dutch**, be direct and concise,
+Owner: Mark (`mmmark84`), embedded developer. Communicate in **English**, be direct and concise,
 prefer a real fix over workarounds. Pushing to `main` is fine.
 
 ## Hardware

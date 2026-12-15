@@ -13,10 +13,24 @@ from homeassistant.components.bluetooth import (
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_ADDRESS, CONF_NAME
 
+from homeassistant.helpers.selector import (
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+)
+
 from .const import DOMAIN
 
-MANUAL = "__manual__"
-MAC_RE = re.compile(r"^([0-9A-F]{2}:){5}[0-9A-F]{2}$")
+MANUAL = "manual"
+
+
+def _normalize_mac(value: str) -> str | None:
+    """Accept AA:BB:CC:DD:EE:FF, AA-BB-..., or AABBCCDDEEFF; return canonical form or None."""
+    raw = re.sub(r"[^0-9A-Fa-f]", "", value).upper()
+    if len(raw) != 12 or not re.fullmatch(r"[0-9A-Fa-f:\-. ]+", value.strip()):
+        return None
+    return ":".join(raw[i : i + 2] for i in range(0, 12, 2))
 
 
 class AiyinLabelConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -60,18 +74,23 @@ class AiyinLabelConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
         if user_input is not None:
-            if user_input[CONF_ADDRESS] == MANUAL:
+            choice = user_input[CONF_ADDRESS].strip()
+            if choice == MANUAL:
                 return await self.async_step_manual()
-            info = next(
-                (
-                    i
-                    for i in async_discovered_service_info(self.hass, connectable=True)
-                    if i.address.upper() == user_input[CONF_ADDRESS]
-                ),
-                None,
-            )
-            return await self._create(user_input[CONF_ADDRESS], info.name if info else None)
+            address = _normalize_mac(choice)
+            if address:
+                info = next(
+                    (
+                        i
+                        for i in async_discovered_service_info(self.hass, connectable=True)
+                        if i.address.upper() == address
+                    ),
+                    None,
+                )
+                return await self._create(address, info.name if info else None)
+            errors[CONF_ADDRESS] = "invalid_mac"
 
         configured = self._async_current_ids(include_ignore=False)
         devices = sorted(
@@ -82,10 +101,28 @@ class AiyinLabelConfigFlow(ConfigFlow, domain=DOMAIN):
             ),
             key=lambda i: (-i.rssi),
         )
-        options = {MANUAL: "MAC-adres handmatig invoeren"}
-        options.update({i.address.upper(): f"{i.name} ({i.address}, {i.rssi} dBm)" for i in devices})
+        options = [SelectOptionDict(value=MANUAL, label="Enter MAC address manually")]
+        options += [
+            SelectOptionDict(
+                value=i.address.upper(), label=f"{i.name} ({i.address}, {i.rssi} dBm)"
+            )
+            for i in devices
+        ]
         return self.async_show_form(
-            step_id="user", data_schema=vol.Schema({vol.Required(CONF_ADDRESS): vol.In(options)})
+            step_id="user",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_ADDRESS): SelectSelector(
+                        SelectSelectorConfig(
+                            options=options,
+                            mode=SelectSelectorMode.DROPDOWN,
+                            custom_value=True,
+                            translation_key="device",
+                        )
+                    )
+                }
+            ),
+            errors=errors,
         )
 
     async def async_step_manual(
@@ -93,8 +130,8 @@ class AiyinLabelConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
-            address = user_input[CONF_ADDRESS].strip().upper().replace("-", ":")
-            if MAC_RE.match(address):
+            address = _normalize_mac(user_input[CONF_ADDRESS])
+            if address:
                 return await self._create(address, user_input.get(CONF_NAME))
             errors[CONF_ADDRESS] = "invalid_mac"
         return self.async_show_form(

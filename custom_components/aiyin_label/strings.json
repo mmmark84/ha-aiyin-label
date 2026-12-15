@@ -3,23 +3,35 @@
     "flow_title": "{name}",
     "step": {
       "user": {
-        "title": "Label printer toevoegen",
-        "description": "Kies een printer in de buurt van een actieve Bluetooth-proxy, of voer een MAC-adres in.",
-        "data": { "address": "Apparaat" }
+        "title": "Add label printer",
+        "description": "Pick a printer near an active Bluetooth proxy, or type its MAC address directly into the field. The printer does not need to be switched on to add it by MAC.",
+        "data": {
+          "address": "Device or MAC address"
+        }
       },
       "manual": {
-        "title": "MAC-adres invoeren",
-        "data": { "address": "MAC-adres (AA:BB:CC:DD:EE:FF)", "name": "Naam (optioneel)" }
+        "title": "Enter MAC address",
+        "data": {
+          "address": "MAC address (AA:BB:CC:DD:EE:FF)",
+          "name": "Name (optional)"
+        }
       },
       "bluetooth_confirm": {
-        "description": "{name} toevoegen?"
+        "description": "Add {name}?"
       }
     },
     "error": {
-      "invalid_mac": "Ongeldig MAC-adres"
+      "invalid_mac": "Invalid MAC address"
     },
     "abort": {
-      "already_configured": "Deze printer is al toegevoegd"
+      "already_configured": "This printer has already been added"
+    }
+  },
+  "selector": {
+    "device": {
+      "options": {
+        "manual": "Enter MAC address manually"
+      }
     }
   }
 }
