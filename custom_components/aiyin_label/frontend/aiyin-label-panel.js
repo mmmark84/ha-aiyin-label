@@ -250,24 +250,15 @@ class AiyinLabelPanel extends HTMLElement {
     octx.putImageData(od, 0, 0);
     this._out = out;
 
-    // Preview = whole label: the printable design plus the unreachable start strip (grey).
-    // The first raster row is the right edge in landscape and the top edge in portrait;
-    // "Rotate 180°" swaps that.
-    const land = this._$("orient").value === "land";
-    const flip = this._$("flip").checked;
-    const mPx = Math.round(this._margin() * DOTS_PER_MM);
-    const pw = land ? w + mPx : w, ph = land ? h : h + mPx;
-    const dx = land && flip ? mPx : 0, dy = !land && !flip ? mPx : 0;
+    // Preview = exactly what is sent to the printer (the printable area).
     const pv = this._$("pv");
-    pv.width = pw; pv.height = ph;
-    pv.style.width = `${pw * SCALE}px`; pv.style.height = `${ph * SCALE}px`;
-    const pctx = pv.getContext("2d");
-    pctx.fillStyle = "#c8c8c8"; pctx.fillRect(0, 0, pw, ph);
-    pctx.drawImage(out, dx, dy);
+    pv.width = w; pv.height = h;
+    pv.style.width = `${w * SCALE}px`; pv.style.height = `${h * SCALE}px`;
+    pv.getContext("2d").drawImage(out, 0, 0);
 
     // Tell the user the exact image size that prints 1:1 with the current printer, length and orientation.
     this._$("size").textContent =
-      `Printable area: ${w} × ${h} px (label ${this._$("len").value || 30} mm minus ${this._margin()} mm start margin, shown grey)`;
+      `Printable area: ${w} × ${h} px`;
     const exact = this._$("exact");
     const size = `<b>${w} × ${h} px</b>`;
     if (!this._img) {

@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section below is published as the release notes for that version.
 
+## v0.2.1
+
+- The preview now shows only what is actually printed; the grey start-margin strip is gone.
+
 ## v0.2.0
 
 - Start margin is now a setting per printer (Settings → Devices & services → AiYin BLE label printer → Configure), default 1.8 mm. It is no longer a field in the panel; the panel and the print action use the printer's setting.

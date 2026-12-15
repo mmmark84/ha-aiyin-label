@@ -1,7 +1,7 @@
 """Constants for AiYin-based BLE label printers (e.g. D11s)."""
 
 DOMAIN = "aiyin_label"
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 
 DATA_PRINTERS = "printers"
 

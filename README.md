@@ -46,7 +46,7 @@ data:
 
 ## Printer settings, battery and status
 
-- **Start margin** (default 1.8 mm) is a setting per printer: *Settings → Devices & services → AiYin BLE label printer → Configure*. The printer cannot print on the first bit of each label; designs are fitted into the rest. The panel shows the resulting printable area in pixels (226 × 96 for a 30 mm label), which is the image size that prints pixel for pixel. [docs/calibration_240x96.png](docs/calibration_240x96.png) is a millimetre ruler to measure it: print it with the margin set to 0.
+- **Start margin** (default 1.8 mm) is a setting per printer: *Settings → Devices & services → AiYin BLE label printer → Configure*. The printer cannot print on the first bit of each label; designs are fitted into the rest. The panel shows the resulting printable area in pixels (226 × 96 for a 30 mm label), which is the image size that prints pixel for pixel. [docs/calibration_240x96.png](docs/calibration_240x96.png) is a millimetre ruler to measure it: print it with the margin set to 0. [docs/ruler_226x96.png](docs/ruler_226x96.png) is the same ruler at the default printable size, to check the result against a real ruler.
 - Each printer has a **battery** sensor and **labels empty**, **cover** and **charging** sensors. The integration only connects while printing, so these are updated on every print and when you press the **Refresh status** button; they do not update by themselves.
 - A print is refused with a clear message when the cover is open or the labels have run out.
 
