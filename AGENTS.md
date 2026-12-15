@@ -60,7 +60,8 @@ custom_components/aiyin_label/
 - Installed via the HA Marketplace (built-in HACS since 2026.11) → "Add from link". The repo must stay
   **public** (HACS does not support private repos). Without a GitHub release HACS shows a commit hash.
 - Releasing: bump `manifest.json` `version` + `const.VERSION` together, commit, then
-  `git tag -a v0.x.y -m v0.x.y && git push origin main v0.x.y`. The workflow
+  `git push origin main`, and after that `git tag -a v0.x.y -m v0.x.y && git push origin v0.x.y`
+  (push the tag separately: pushed together with the commit, the workflow did not start). The workflow
   `.github/workflows/release.yml` publishes the GitHub release from the tag (it fails if the tag
   and the manifest version differ). A tag alone is not enough for HACS; the release is.
 - All user-facing text is English (`strings.json`, `en.json`, services, panel); `nl.json` is the Dutch translation.
