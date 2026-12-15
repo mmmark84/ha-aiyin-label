@@ -1,27 +1,45 @@
 name: Release
 
 # Pushing a tag like v0.1.3 publishes a GitHub release, which is what the
-# Home Assistant Marketplace (HACS) shows as the version.
+# Home Assistant Marketplace (HACS) shows as the version. The release notes
+# are the matching "## vX.Y.Z" section of CHANGELOG.md. Editing CHANGELOG.md
+# on main updates the notes of the existing releases.
 on:
   push:
     tags: ["v*"]
+    branches: [main]
+    paths: [CHANGELOG.md]
 
 permissions:
   contents: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
 
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check that the tag matches manifest.json
+      - name: Create the release for a new tag
+        if: github.ref_type == 'tag'
         run: |
           version=$(jq -r .version custom_components/aiyin_label/manifest.json)
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match manifest version $version"
             exit 1
           fi
-      - name: Create release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes
+          if ! grep -qx "## $GITHUB_REF_NAME" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no section for $GITHUB_REF_NAME"
+            exit 1
+          fi
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "pending"
+      - name: Set release notes from CHANGELOG.md
+        run: |
+          for tag in $(gh release list --limit 100 --json tagName --jq '.[].tagName'); do
+            awk -v h="## $tag" '$0 == h {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+            if [ -s notes.md ] && grep -q '[^[:space:]]' notes.md; then
+              gh release edit "$tag" --notes-file notes.md
+            fi
+          done

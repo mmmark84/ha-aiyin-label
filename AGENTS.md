@@ -59,7 +59,8 @@ custom_components/aiyin_label/
 - Connection only lives for the duration of a print (frees the proxy slot, the phone app can still connect).
 - Installed via the HA Marketplace (built-in HACS since 2026.11) → "Add from link". The repo must stay
   **public** (HACS does not support private repos). Without a GitHub release HACS shows a commit hash.
-- Releasing: bump `manifest.json` `version` + `const.VERSION` together, commit, then
+- Releasing: add a `## v0.x.y` section to `CHANGELOG.md` (plain user-facing text; it becomes the release
+  notes shown in the HA update dialog, and the workflow fails without it), bump `manifest.json` `version` + `const.VERSION` together, commit, then
   `git push origin main`, and after that `git tag -a v0.x.y -m v0.x.y && git push origin v0.x.y`
   (push the tag separately: pushed together with the commit, the workflow did not start). The workflow
   `.github/workflows/release.yml` publishes the GitHub release from the tag (it fails if the tag
