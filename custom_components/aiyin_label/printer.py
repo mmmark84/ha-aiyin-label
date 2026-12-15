@@ -30,6 +30,22 @@ class AiyinPrinter:
         self.address = address
         self._lock = asyncio.Lock()
 
+    def _not_found_reason(self) -> str:
+        """Explain why no connectable device is known: not seen at all, or seen by a passive scanner only."""
+        info = bluetooth.async_last_service_info(self.hass, self.address, connectable=False)
+        if info is None:
+            return (
+                f"Printer {self.address} is not seen by any Bluetooth adapter or proxy. "
+                "Check that it is switched on, that the phone app is not connected to it, "
+                "and that the MAC address is correct."
+            )
+        scanner = bluetooth.async_scanner_by_source(self.hass, info.source)
+        source = getattr(scanner, "name", None) or info.source
+        return (
+            f"Printer {self.address} is only seen by {source} ({info.rssi} dBm), which cannot "
+            "make connections. Move it closer to an ESPHome Bluetooth proxy with active connections."
+        )
+
     async def print_raster(
         self, raster: bytes, rows: int, *, copies: int, density: int, chunk_delay: float
     ) -> None:
@@ -38,9 +54,7 @@ class AiyinPrinter:
                 self.hass, self.address, connectable=True
             )
             if device is None:
-                raise HomeAssistantError(
-                    f"Printer {self.address} not in range of an active proxy (is it switched on?)"
-                )
+                raise HomeAssistantError(self._not_found_reason())
 
             client = await establish_connection(
                 BleakClientWithServiceCache, device, f"AiYin {self.address}", max_attempts=3
