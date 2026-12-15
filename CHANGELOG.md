@@ -2,6 +2,10 @@
 
 Each `## vX.Y.Z` section below is published as the release notes for that version.
 
+## v0.1.6
+
+- The panel now shows the printable area in pixels below the preview, and warns when an image has a different size and will be rescaled (which blurs fine detail).
+
 ## v0.1.5
 
 - New "Start margin" setting (default 2 mm). The printer cannot print on the first couple of millimetres of a label, so the design is now fitted into the part it can reach instead of running off the end.

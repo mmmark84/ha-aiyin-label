@@ -120,6 +120,7 @@ class AiyinLabelPanel extends HTMLElement {
         </div>
 
         <div class="preview"><canvas class="pv" id="pv"></canvas></div>
+        <div id="size" style="text-align:center; font-size:13px; opacity:.75; margin:-4px 0 12px"></div>
         <button class="print" id="print">Print</button>
         <div class="status" id="status"></div>
       </div>`;
@@ -259,6 +260,14 @@ class AiyinLabelPanel extends HTMLElement {
     const pctx = pv.getContext("2d");
     pctx.fillStyle = "#c8c8c8"; pctx.fillRect(0, 0, pw, ph);
     pctx.drawImage(out, dx, dy);
+
+    let hint = `Printable area: ${w} × ${h} px`;
+    if (this._mode === "image" && this._img) {
+      hint += this._img.width === w && this._img.height === h
+        ? " — image matches, printed pixel for pixel"
+        : ` — image is ${this._img.width} × ${this._img.height} px and gets rescaled; make it ${w} × ${h} for a sharp print`;
+    }
+    this._$("size").textContent = hint;
   }
 
   _drawText(ctx, w, h) {

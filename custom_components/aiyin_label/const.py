@@ -1,7 +1,7 @@
 """Constants for AiYin-based BLE label printers (e.g. D11s)."""
 
 DOMAIN = "aiyin_label"
-VERSION = "0.1.5"
+VERSION = "0.1.6"
 
 PANEL_URL_PATH = "aiyin-label"
 STATIC_URL = "/aiyin_label_static"
