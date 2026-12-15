@@ -48,9 +48,9 @@ def _pick_printer(hass: HomeAssistant, data: dict) -> AiyinPrinter:
     elif len(printers) == 1:
         printer = next(iter(printers.values()))
     else:
-        raise ServiceValidationError("Meerdere printers; geef config_entry_id of address op")
+        raise ServiceValidationError("Multiple printers; specify config_entry_id or address")
     if printer is None:
-        raise ServiceValidationError("Onbekende printer")
+        raise ServiceValidationError("Unknown printer")
     return printer
 
 
@@ -58,12 +58,12 @@ async def _handle_print(call: ServiceCall) -> None:
     hass = call.hass
     data = call.data
     if not any(k in data for k in ("text", "image_path", "image_base64")):
-        raise ServiceValidationError("Geef text, image_path of image_base64 op")
+        raise ServiceValidationError("Specify text, image_path or image_base64")
     printer = _pick_printer(hass, data)
 
     path = data.get("image_path")
     if path and not hass.config.is_allowed_path(path):
-        raise ServiceValidationError(f"{path} staat niet in allowlist_external_dirs")
+        raise ServiceValidationError(f"{path} is not in allowlist_external_dirs")
 
     try:
         raster, rows = await hass.async_add_executor_job(
@@ -77,7 +77,7 @@ async def _handle_print(call: ServiceCall) -> None:
             )
         )
     except (OSError, ValueError) as err:
-        raise HomeAssistantError(f"Kon label niet renderen: {err}") from err
+        raise HomeAssistantError(f"Could not render label: {err}") from err
 
     await printer.print_raster(
         raster,
@@ -101,7 +101,7 @@ async def _async_register_panel(hass: HomeAssistant) -> None:
             webcomponent_name="aiyin-label-panel",
             frontend_url_path=PANEL_URL_PATH,
             module_url=f"{STATIC_URL}/aiyin-label-panel.js?v={VERSION}",
-            sidebar_title="Labelprinter",
+            sidebar_title="Label printer",
             sidebar_icon="mdi:label-outline",
             require_admin=False,
             config={},

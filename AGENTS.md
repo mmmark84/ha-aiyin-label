@@ -48,7 +48,7 @@ custom_components/aiyin_label/
   config_flow.py     bluetooth discovery | pick nearby connectable device | manual MAC (+name)
   printer.py         bleak-retry-connector via HA bluetooth (proxies), chunked writes, ack wait
   render.py          PIL: text/image → 96 px 1-bit raster (contain, dither, rotate)
-  frontend/aiyin-label-panel.js   vanilla web component, sidebar "Labelprinter"
+  frontend/aiyin-label-panel.js   vanilla web component, sidebar "Label printer"
 ```
 
 - The panel renders the final 1-bit bitmap **in the browser** (WYSIWYG), then calls
@@ -58,8 +58,12 @@ custom_components/aiyin_label/
   Portrait = `96 × length_px`, rotate 0/180.
 - Connection only lives for the duration of a print (frees the proxy slot, the phone app can still connect).
 - Installed via the HA Marketplace (built-in HACS since 2026.11) → "Add from link". The repo must stay
-  **public** (HACS does not support private repos). No releases yet → HACS uses the latest commit.
-  Create GitHub releases (`v0.x.y`) and bump `manifest.json` `version` + `const.VERSION` together.
+  **public** (HACS does not support private repos). Without a GitHub release HACS shows a commit hash.
+- Releasing: bump `manifest.json` `version` + `const.VERSION` together, commit, then
+  `git tag -a v0.x.y -m v0.x.y && git push origin main v0.x.y`. The workflow
+  `.github/workflows/release.yml` publishes the GitHub release from the tag (it fails if the tag
+  and the manifest version differ). A tag alone is not enough for HACS; the release is.
+- All user-facing text is English (`strings.json`, `en.json`, services, panel); `nl.json` is the Dutch translation.
 
 ## Status (v0.1.0)
 

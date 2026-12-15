@@ -39,7 +39,7 @@ class AiyinPrinter:
             )
             if device is None:
                 raise HomeAssistantError(
-                    f"Printer {self.address} niet in bereik van een actieve proxy (staat hij aan?)"
+                    f"Printer {self.address} not in range of an active proxy (is it switched on?)"
                 )
 
             client = await establish_connection(
@@ -93,7 +93,7 @@ class AiyinPrinter:
                         left = deadline - loop.time()
                         reply = await wait_reply(left) if left > 0 else None
                         if reply is None:
-                            raise HomeAssistantError(f"Geen bevestiging van printer (kopie {n + 1})")
+                            raise HomeAssistantError(f"No acknowledgement from printer (copy {n + 1})")
                         if b"\xaa" in reply or b"OK" in reply:
                             break
             finally:

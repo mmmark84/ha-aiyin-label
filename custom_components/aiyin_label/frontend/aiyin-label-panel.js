@@ -72,33 +72,33 @@ class AiyinLabelPanel extends HTMLElement {
     r.innerHTML = `
       <style>${STYLE}</style>
       <div class="wrap">
-        <h1><button class="menu hidden" id="menu">☰</button>Labelprinter</h1>
+        <h1><button class="menu hidden" id="menu">☰</button>Label printer</h1>
 
         <div class="card">
           <div class="tabs">
-            <button class="tab on" data-mode="text">Tekst</button>
-            <button class="tab" data-mode="image">Afbeelding</button>
+            <button class="tab on" data-mode="text">Text</button>
+            <button class="tab" data-mode="image">Image</button>
           </div>
 
           <div id="textPane">
-            <label>Tekst (Enter = nieuwe regel)</label>
-            <textarea id="text" placeholder="Garage&#10;M4 schroeven"></textarea>
+            <label>Text (Enter = new line)</label>
+            <textarea id="text" placeholder="Garage&#10;M4 screws"></textarea>
             <div class="grid" style="margin-top:12px">
-              <div><label>Lettergrootte (0 = automatisch)</label><input id="fsize" type="number" min="0" max="200" value="0"></div>
-              <div><label>Uitlijning</label>
-                <select id="align"><option value="center">Midden</option><option value="left">Links</option><option value="right">Rechts</option></select></div>
-              <div class="row" style="padding-top:20px"><input id="bold" type="checkbox"><label style="margin:0">Vet</label></div>
+              <div><label>Font size (0 = automatic)</label><input id="fsize" type="number" min="0" max="200" value="0"></div>
+              <div><label>Alignment</label>
+                <select id="align"><option value="center">Center</option><option value="left">Left</option><option value="right">Right</option></select></div>
+              <div class="row" style="padding-top:20px"><input id="bold" type="checkbox"><label style="margin:0">Bold</label></div>
             </div>
           </div>
 
           <div id="imagePane" class="hidden">
-            <div class="drop" id="drop">Sleep een afbeelding hierheen, klik om te kiezen,<br>of plak met Ctrl+V (bv. uit Paint)</div>
+            <div class="drop" id="drop">Drag an image here, click to choose,<br>or paste with Ctrl+V (e.g. from Paint)</div>
             <input id="file" type="file" accept="image/*" class="hidden">
             <div class="grid" style="margin-top:12px">
-              <div><label>Omzetting</label>
-                <select id="conv"><option value="dither">Dithering (foto's)</option><option value="threshold">Drempel (logo/tekst)</option></select></div>
-              <div><label>Drempel / helderheid</label><input id="thr" type="range" min="0" max="255" value="128"></div>
-              <div class="row" style="padding-top:20px"><input id="inv" type="checkbox"><label style="margin:0">Inverteren</label></div>
+              <div><label>Conversion</label>
+                <select id="conv"><option value="dither">Dithering (photos)</option><option value="threshold">Threshold (logo/text)</option></select></div>
+              <div><label>Threshold / brightness</label><input id="thr" type="range" min="0" max="255" value="128"></div>
+              <div class="row" style="padding-top:20px"><input id="inv" type="checkbox"><label style="margin:0">Invert</label></div>
             </div>
           </div>
         </div>
@@ -106,18 +106,18 @@ class AiyinLabelPanel extends HTMLElement {
         <div class="card">
           <div class="grid">
             <div><label>Printer</label><select id="printer"></select></div>
-            <div><label>Labellengte (mm)</label><input id="len" type="number" min="5" max="200" value="30"></div>
-            <div><label>Oriëntatie</label>
-              <select id="orient"><option value="land">Liggend</option><option value="port">Staand</option></select></div>
-            <div class="row" style="padding-top:20px"><input id="flip" type="checkbox"><label style="margin:0">180° draaien</label></div>
-            <div><label>Dichtheid</label>
-              <select id="dens"><option value="0">Licht</option><option value="1" selected>Normaal</option><option value="2">Donker</option></select></div>
-            <div><label>Aantal</label><input id="copies" type="number" min="1" max="50" value="1"></div>
+            <div><label>Label length (mm)</label><input id="len" type="number" min="5" max="200" value="30"></div>
+            <div><label>Orientation</label>
+              <select id="orient"><option value="land">Landscape</option><option value="port">Portrait</option></select></div>
+            <div class="row" style="padding-top:20px"><input id="flip" type="checkbox"><label style="margin:0">Rotate 180°</label></div>
+            <div><label>Density</label>
+              <select id="dens"><option value="0">Light</option><option value="1" selected>Normal</option><option value="2">Dark</option></select></div>
+            <div><label>Copies</label><input id="copies" type="number" min="1" max="50" value="1"></div>
           </div>
         </div>
 
         <div class="preview"><canvas class="pv" id="pv"></canvas></div>
-        <button class="print" id="print">Printen</button>
+        <button class="print" id="print">Print</button>
         <div class="status" id="status"></div>
       </div>`;
 
@@ -160,7 +160,7 @@ class AiyinLabelPanel extends HTMLElement {
     const sel = this._$("printer");
     sel.innerHTML = this._entries.length
       ? this._entries.map((e) => `<option value="${e.entry_id}">${e.title.replace(/</g, "&lt;")}</option>`).join("")
-      : `<option value="">Geen printer geconfigureerd</option>`;
+      : `<option value="">No printer configured</option>`;
     this._$("print").disabled = !this._entries.length;
   }
 
@@ -184,10 +184,10 @@ class AiyinLabelPanel extends HTMLElement {
     const img = new Image();
     img.onload = () => {
       this._img = img;
-      this._$("drop").textContent = `${file.name || "Geplakte afbeelding"} (${img.width}×${img.height}) — klik of plak om te vervangen`;
+      this._$("drop").textContent = `${file.name || "Pasted image"} (${img.width}×${img.height}) — click or paste to replace`;
       this._setMode("image");
     };
-    img.onerror = () => this._status("Kon afbeelding niet laden", "err");
+    img.onerror = () => this._status("Could not load image", "err");
     img.src = url;
   }
 
@@ -311,8 +311,8 @@ class AiyinLabelPanel extends HTMLElement {
   async _print() {
     const entry = this._$("printer").value;
     if (!entry) return;
-    if (this._mode === "image" && !this._img) return this._status("Kies of plak eerst een afbeelding", "err");
-    if (this._mode === "text" && !this._$("text").value.trim()) return this._status("Typ eerst een tekst", "err");
+    if (this._mode === "image" && !this._img) return this._status("Choose or paste an image first", "err");
+    if (this._mode === "text" && !this._$("text").value.trim()) return this._status("Type some text first", "err");
 
     const land = this._$("orient").value === "land";
     const flip = this._$("flip").checked;
@@ -321,7 +321,7 @@ class AiyinLabelPanel extends HTMLElement {
 
     const btn = this._$("print");
     btn.disabled = true;
-    this._status("Bezig met printen…");
+    this._status("Printing…");
     try {
       await this._hass.callService("aiyin_label", "print", {
         config_entry_id: entry,
@@ -331,9 +331,9 @@ class AiyinLabelPanel extends HTMLElement {
         density: Number(this._$("dens").value),
         copies: Math.max(1, Math.min(50, Number(this._$("copies").value) || 1)),
       });
-      this._status("Geprint ✓", "ok");
+      this._status("Printed ✓", "ok");
     } catch (e) {
-      this._status(`Mislukt: ${e.message || e}`, "err");
+      this._status(`Failed: ${e.message || e}`, "err");
     } finally {
       btn.disabled = false;
     }

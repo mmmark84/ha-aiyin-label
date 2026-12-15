@@ -10,7 +10,7 @@ Tested with the **D11s** (12 mm head, 96 px @ 203 dpi), which is sold among othe
 
 - Connects through Home Assistant's Bluetooth stack, so it works through **any ESPHome Bluetooth proxy with active connections** — Home Assistant picks the proxy closest to the printer.
 - Connects only while printing; the printer can be switched on/off freely.
-- **Sidebar panel "Labelprinter"**: type text or drag/paste an image (Ctrl+V straight from Paint), live 1-bit preview, print.
+- **Sidebar panel "Label printer"**: type text or drag/paste an image (Ctrl+V straight from Paint), live 1-bit preview, print.
 - `aiyin_label.print` action for automations, scripts and AI agents (text, base64 image or file path).
 - Auto-discovery of printers advertising as `FICHERO*`; any other printer can be added by picking it from the nearby-devices list or entering its MAC address.
 
