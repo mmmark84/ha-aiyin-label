@@ -66,11 +66,14 @@ custom_components/aiyin_label/
   and the manifest version differ). A tag alone is not enough for HACS; the release is.
 - All user-facing text is English (`strings.json`, `en.json`, services, panel); `nl.json` is the Dutch translation.
 
-## Status (v0.1.0)
+## Status (v0.1.4)
 
-- Syntax-checked only (py_compile, node --check). Text rendering verified locally (240 rows × 12 bytes).
-- **Never run inside Home Assistant and never printed over BLE yet.** First job: install, add the printer,
-  print with `custom_components.aiyin_label: debug` logging, fix what breaks.
+- 2026-12-15: installed via the Marketplace, printer added by MAC, and a text label printed correctly
+  from the panel through the `gatewayblelock` proxy with default settings (chunk delay 15 ms, ack received).
+- Image printing from the panel is not tested yet.
+- If the printer is on but HA reports it as not seen: a phone that still has the printer bonded in its
+  Bluetooth settings probably holds the connection, so the printer stops advertising. Mark removed that bond.
+  Not proven as the cause; an idle sleep in the firmware is the other candidate.
 
 ## Known gaps / TODO
 
