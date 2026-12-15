@@ -42,6 +42,8 @@ const STYLE = `
   .hidden { display:none; }
 `;
 
+const MARGIN_KEY = "aiyin_label.start_margin_mm";
+
 class AiyinLabelPanel extends HTMLElement {
   constructor() {
     super();
@@ -107,6 +109,7 @@ class AiyinLabelPanel extends HTMLElement {
           <div class="grid">
             <div><label>Printer</label><select id="printer"></select></div>
             <div><label>Label length (mm)</label><input id="len" type="number" min="5" max="200" value="30"></div>
+            <div><label>Start margin (mm)</label><input id="margin" type="number" min="0" max="10" step="0.5" value="2" title="Strip at the start of the label that the printer cannot reach. Shown grey in the preview."></div>
             <div><label>Orientation</label>
               <select id="orient"><option value="land">Landscape</option><option value="port">Portrait</option></select></div>
             <div class="row" style="padding-top:20px"><input id="flip" type="checkbox"><label style="margin:0">Rotate 180°</label></div>
@@ -130,7 +133,7 @@ class AiyinLabelPanel extends HTMLElement {
 
     r.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => this._setMode(b.dataset.mode)));
 
-    ["text", "fsize", "align", "bold", "conv", "thr", "inv", "len", "orient", "flip"].forEach((id) => {
+    ["text", "fsize", "align", "bold", "conv", "thr", "inv", "len", "margin", "orient", "flip"].forEach((id) => {
       $(id).addEventListener("input", () => this._render());
       $(id).addEventListener("change", () => this._render());
     });
@@ -145,6 +148,10 @@ class AiyinLabelPanel extends HTMLElement {
       const f = [...e.dataTransfer.files].find((x) => x.type.startsWith("image/"));
       if (f) this._loadFile(f);
     });
+
+    const saved = localStorage.getItem(MARGIN_KEY);
+    if (saved !== null && !Number.isNaN(Number(saved))) $("margin").value = saved;
+    $("margin").addEventListener("change", () => localStorage.setItem(MARGIN_KEY, $("margin").value));
 
     $("print").addEventListener("click", () => this._print());
     this._render();
@@ -195,8 +202,13 @@ class AiyinLabelPanel extends HTMLElement {
 
   _size() {
     const len = Math.max(5, Math.min(200, Number(this._$("len").value) || 30));
-    const lenPx = Math.round(len * DOTS_PER_MM);
+    const lenPx = Math.max(DOTS_PER_MM, Math.round((len - this._margin()) * DOTS_PER_MM));
     return this._$("orient").value === "land" ? [lenPx, HEAD_PX] : [HEAD_PX, lenPx];
+  }
+
+  _margin() {
+    const v = Number(this._$("margin").value);
+    return Number.isNaN(v) ? 0 : Math.max(0, Math.min(10, v));
   }
 
   _render() {
@@ -233,10 +245,20 @@ class AiyinLabelPanel extends HTMLElement {
     octx.putImageData(od, 0, 0);
     this._out = out;
 
+    // Preview = whole label: the printable design plus the unreachable start strip (grey).
+    // The first raster row is the right edge in landscape and the top edge in portrait;
+    // "Rotate 180°" swaps that.
+    const land = this._$("orient").value === "land";
+    const flip = this._$("flip").checked;
+    const mPx = Math.round(this._margin() * DOTS_PER_MM);
+    const pw = land ? w + mPx : w, ph = land ? h : h + mPx;
+    const dx = land && flip ? mPx : 0, dy = !land && !flip ? mPx : 0;
     const pv = this._$("pv");
-    pv.width = w; pv.height = h;
-    pv.style.width = `${w * SCALE}px`; pv.style.height = `${h * SCALE}px`;
-    pv.getContext("2d").drawImage(out, 0, 0);
+    pv.width = pw; pv.height = ph;
+    pv.style.width = `${pw * SCALE}px`; pv.style.height = `${ph * SCALE}px`;
+    const pctx = pv.getContext("2d");
+    pctx.fillStyle = "#c8c8c8"; pctx.fillRect(0, 0, pw, ph);
+    pctx.drawImage(out, dx, dy);
   }
 
   _drawText(ctx, w, h) {
@@ -327,6 +349,7 @@ class AiyinLabelPanel extends HTMLElement {
         config_entry_id: entry,
         image_base64: b64,
         length_mm: Number(this._$("len").value) || 30,
+        start_margin_mm: this._margin(),
         rotate,
         density: Number(this._$("dens").value),
         copies: Math.max(1, Math.min(50, Number(this._$("copies").value) || 1)),

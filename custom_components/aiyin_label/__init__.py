@@ -31,6 +31,7 @@ PRINT_SCHEMA = vol.Schema(
         vol.Optional("copies", default=1): vol.All(vol.Coerce(int), vol.Range(1, 50)),
         vol.Optional("density", default=1): vol.All(vol.Coerce(int), vol.Range(0, 2)),
         vol.Optional("length_mm", default=30): vol.All(vol.Coerce(float), vol.Range(5, 200)),
+        vol.Optional("start_margin_mm", default=2): vol.All(vol.Coerce(float), vol.Range(0, 10)),
         vol.Optional("rotate", default=90): vol.All(vol.Coerce(int), vol.In([0, 90, 180, 270])),
         vol.Optional("font_size"): vol.All(vol.Coerce(int), vol.Range(6, 200)),
         vol.Optional("chunk_delay_ms", default=15): vol.All(vol.Coerce(int), vol.Range(0, 500)),
@@ -71,7 +72,10 @@ async def _handle_print(call: ServiceCall) -> None:
                 text=data.get("text"),
                 image_path=path,
                 image_b64=data.get("image_base64"),
-                length_px=round(data["length_mm"] * DOTS_PER_MM),
+                length_px=max(
+                    DOTS_PER_MM,
+                    round((data["length_mm"] - data["start_margin_mm"]) * DOTS_PER_MM),
+                ),
                 rotate=data["rotate"],
                 font_size=data.get("font_size"),
             )

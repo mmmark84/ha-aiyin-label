@@ -36,6 +36,7 @@ data:
 |---|---|---|
 | `text` / `image_base64` / `image_path` | – | Content (one of them) |
 | `length_mm` | 30 | Label length |
+| `start_margin_mm` | 2 | Strip at the start of the label the printer cannot reach; the design is fitted into the rest |
 | `rotate` | 90 | 90/270 = landscape design (length × 12 mm), 0/180 = portrait |
 | `density` | 1 | 0 light, 1 normal, 2 dark |
 | `copies` | 1 | |
